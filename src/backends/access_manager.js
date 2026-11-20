@@ -52,7 +52,7 @@ export default class ACCESS_MANAGER_API extends ACCESS_BACKEND {
 	}
 
 	async openSession (user, password) {
-		const credentials = { username: `${user.id}@${user.realm}`, password };
+		const credentials = { username: `${user.uid}@${user.realm}`, password };
 		const response = await this.#requestAPI("/ticket", "POST", null, credentials);
 		if (response.ok) {
 			const cookies = setCookie.parse(response.headers["set-cookie"]);
@@ -84,7 +84,7 @@ export default class ACCESS_MANAGER_API extends ACCESS_BACKEND {
 	async addUser (_user, _attributes, _params) {}
 
 	async getUser (user, params) {
-		const response = await this.#requestAPI(`/users/${user.id}@${user.realm}`, "GET", params);
+		const response = await this.#requestAPI(`/users/${user.uid}@${user.realm}`, "GET", params);
 		if (response.ok) { // if ok, return user data
 			return {
 				ok: true,
@@ -101,6 +101,38 @@ export default class ACCESS_MANAGER_API extends ACCESS_BACKEND {
 		}
 	}
 
+	async getAllUsers (params) {
+		const users = {};
+
+		let usernames = await this.#requestAPI("/users", "GET", params);
+		if (!usernames.ok) {
+			return {
+				ok: false,
+				status: usernames.status,
+				message: usernames.data.error
+			};
+		}
+
+		usernames = usernames.data.usernames;
+		for (const usernameObj of usernames) {
+			if (usernameObj.realm === "pam") {
+				continue;
+			}
+			let user = await this.getUser(usernameObj, params);
+			if (!user.ok) {
+				continue;
+			}
+			user = user.user;
+			users[`${user.username.uid}@${user.username.realm}`] = user;
+		}
+
+		return {
+			ok: true,
+			status: 200,
+			users: users
+		};
+	}
+
 	async setUser (_user, _attributes, _params) {}
 
 	async delUser (_user, _params) {}
@@ -108,7 +140,7 @@ export default class ACCESS_MANAGER_API extends ACCESS_BACKEND {
 	async addGroup (_group, _attributes, _params) {}
 
 	async getGroup (group, params) {
-		const response = await this.#requestAPI(`/groups/${group.id}-${group.realm}`, "GET", params);
+		const response = await this.#requestAPI(`/groups/${group.gid}-${group.realm}`, "GET", params);
 		if (response.ok) { // if ok, return user data
 			return {
 				ok: true,
@@ -123,6 +155,38 @@ export default class ACCESS_MANAGER_API extends ACCESS_BACKEND {
 				message: response.data.error
 			};
 		}
+	}
+
+	async getAllGroups (params) {
+		const groups = {};
+
+		let groupnames = await this.#requestAPI("/groups", "GET", params);
+		if (!groupnames.ok) {
+			return {
+				ok: false,
+				status: groupnames.status,
+				message: groupnames.data.error
+			};
+		}
+
+		groupnames = groupnames.data.groupnames;
+		for (const groupnameObj of groupnames) {
+			if (groupnameObj.realm === "pam") {
+				continue;
+			}
+			let group = await this.getGroup(groupnameObj, params);
+			if (!group.ok) {
+				continue;
+			}
+			group = group.group;
+			groups[`${group.groupname.gid}-${group.groupname.realm}`] = group;
+		}
+
+		return {
+			ok: true,
+			status: 200,
+			groups: groups
+		};
 	}
 
 	async setGroup (_group, _attributes, _params) {}
@@ -151,6 +215,34 @@ export default class ACCESS_MANAGER_API extends ACCESS_BACKEND {
 				message: response.data.error
 			};
 		}
+	}
+
+	async getAllPools (params) {
+		const pools = {};
+
+		let poolnames = await this.#requestAPI("/pools", "GET", params);
+		if (!poolnames.ok) {
+			return {
+				ok: false,
+				status: poolnames.status,
+				message: poolnames.data.error
+			};
+		}
+
+		poolnames = poolnames.data.poolnames;
+		for (const poolname of poolnames) {
+			const pool = await this.getPool(poolname, params);
+			if (!pool.ok) {
+				continue;
+			}
+			pools[poolname] = pool.pool;
+		}
+
+		return {
+			ok: true,
+			status: 200,
+			pools: pools
+		};
 	}
 
 	async setPool (_pool, _attributes, _params) {}

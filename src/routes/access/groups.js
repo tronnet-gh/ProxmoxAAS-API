@@ -15,24 +15,14 @@ router.get("/", async (req, res) => {
 		return;
 	}
 
-	const pvegroups = await global.pve.requestPVE("/access/groups", "GET", { cookies: req.cookies });
-	if (pvegroups.status !== 200) {
-		res.status(pvegroups.status).send({ auth: true, error: pvegroups.statusText });
+	// get all groups
+	let groups = await global.access.getAllGroups(req.cookies);
+	if (!groups.ok) {
+		res.status(groups.status).send({ error: groups.message });
+		res.end();
 		return;
 	}
-
-	const groups = {};
-	for (const { groupid, users } of pvegroups.data) {
-		const groupObj = global.utils.getGroupObjFromGroupname(groupid);
-		const usernames = users ? users.split(",") : []; // proxmox sends users as a comma separated list, it may be empty or missing
-		groups[groupid] = {
-			groupname: { gid: groupObj.id, realm: groupObj.realm },
-			users: usernames.map((username) => {
-				const userObj = global.utils.getUserObjFromUsername(username);
-				return { username: { uid: userObj.id, realm: userObj.realm } };
-			})
-		};
-	}
+	groups = groups.groups;
 
 	res.status(200).send({ auth: true, groups });
 });

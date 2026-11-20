@@ -107,6 +107,7 @@ if (schemes.interrupt.enabled) {
 				}
 				// otherwise just add the rate to the list, when the next even trigger happens it will be requeued with the new requested rates
 				socket.rate = rate;
+				socket.send(`ack ${parsed[1]}`)
 			}
 			// command is rate but the requested value is out of bounds, terminate socket
 			else if (cmd === "rate") {

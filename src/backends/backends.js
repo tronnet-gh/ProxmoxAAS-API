@@ -99,6 +99,13 @@ export class ACCESS_BACKEND extends BACKEND {
 	async getUser (_user, _params) {}
 
 	/**
+	 * Get all users from backend
+	 * @param {Object} params authentication params, usually req.cookies
+	 * @returns {Object} containing all users data from this backend
+	 */
+	async getAllUsers (_params) {}
+
+	/**
 	 * Validate a set user operation with the following parameters.
 	 * Returns whether the change is valid and a delta object to be used in the operation.
 	 * @param {{id: string, realm: string}} user
@@ -134,6 +141,13 @@ export class ACCESS_BACKEND extends BACKEND {
 	 * @returns {Object} containing group data from this backend, null if user does not exist
 	 */
 	async getGroup (_group, _params) {}
+
+	/**
+	 * Get all groups from backend
+	 * @param {Object} params authentication params, usually req.cookies
+	 * @returns {Object} containing all group data from this backend
+	 */
+	async getAllGroups (_params) {}
 
 	/**
 	 * Validate a set group operation with the following parameters.
@@ -191,6 +205,13 @@ export class ACCESS_BACKEND extends BACKEND {
 	 * @returns {Object} containing pool data from this backend, null if poll does not exist
 	 */
 	async getPool (_pool, _params) {}
+
+	/**
+	 * Get all pools from backend
+	 * @param {Object} params authentication params, usually req.cookies
+	 * @returns {Object} containing all pool data from this backend
+	 */
+	async getAllPools (_params) {}
 
 	/**
 	 * Validate a set pool operation with the following parameters.

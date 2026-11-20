@@ -360,7 +360,7 @@ export function getUserObjFromUsername (username) {
 	if (username) {
 		const userRealm = username.split("@").at(-1);
 		const userID = username.replace(`@${userRealm}`, "");
-		const userObj = { id: userID, realm: userRealm };
+		const userObj = { uid: userID, realm: userRealm };
 		return userObj;
 	}
 	else {
@@ -405,7 +405,7 @@ export function checkUserInPool(poolObj, userObj) {
 	}
 	for (const group of poolObj.groups) {
 		for (const user of group.users) {
-			if (group["is-admin"] === false && user.username.uid === userObj.id && user.username.realm === userObj.realm) {
+			if (group["is-admin"] === false && user.username.uid === userObj.uid && user.username.realm === userObj.realm) {
 				return true;
 			}
 		}
@@ -425,7 +425,7 @@ export function checkAdminInPool(poolObj, userObj) {
 	}
 	for (const group of poolObj.groups) {
 		for (const user of group.users) {
-			if (group["is-admin"] === true && user.username.uid === userObj.id && user.username.realm === userObj.realm) {
+			if (group["is-admin"] === true && user.username.uid === userObj.uid && user.username.realm === userObj.realm) {
 				return true;
 			}
 		}

@@ -18,23 +18,14 @@ router.get("/", async (req, res) => {
 		return;
 	}
 
-	const pveusers= await global.pve.requestPVE("/access/users?full=1", "GET", { cookies: req.cookies });
-	if (pveusers.status !== 200) {
-		res.status(pveusers.status).send({ auth: true, error: pveusers.statusText });
+	// get all groups
+	let users = await global.access.getAllUsers(req.cookies);
+	if (!users.ok) {
+		res.status(users.status).send({ error: users.message });
+		res.end();
 		return;
 	}
-
-	const users = {};
-	for (const user of pveusers.data) {
-		const userObj = global.utils.getUserObjFromUsername(user.userid);
-		users[user.userid] = {
-			username: {uid: userObj.id, realm: userObj.realm},
-			cn: user.firstname,
-			sn: user.lastname,
-			mail: user.email,
-			password: ""
-		};
-	}
+	users = users.users;
 
 	res.status(200).send({ auth: true, users });
 });

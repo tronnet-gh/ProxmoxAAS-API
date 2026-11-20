@@ -21,37 +21,35 @@ router.get("/", async (req, res) => {
 		return;
 	}
 
-	// get user object
-	const userObj = global.utils.getUserObjFromUsername(req.cookies.username);
+	const userpools = {};
 
-	// get all pool names using api token
-	const poolnames = await global.pve.requestPVE("/pools", "GET", { token: true });
+	// get username object
+	const usernameObj = global.utils.getUserObjFromUsername(req.cookies.username);
 
-	// setup pools (return value)
-	const pools = {};
+	// get all pools
+	const pools = await global.access.getAllPools(req.cookies);
+	if (!pools.ok) {
+		res.status(pools.status).send({error: pools.message});
+		res.end();
+		return;
+	}
+
 	// for each poolname
-	for (const poolpartial of poolnames.data) {
-		const poolname = poolpartial.poolid;
-		// get the pool
-		const p = await global.access.getPool(poolname, req.cookies);
-		if (p.ok !== true) {
-			continue;
-		}
-		const pool = p.pool;
+	for (const [poolname, pool] of Object.entries(pools.pools)) {
 		// if user is in the pool, add it to pools (return value)
-		if (params.role === "client" && global.utils.checkUserInPool(pool, userObj)) {
+		if (params.role === "client" && global.utils.checkUserInPool(pool, usernameObj)) {
 			const resources = await global.utils.getPoolResources(req, poolname);
 			pool.resources = resources;
-			pools[poolname] = pool;
+			userpools[poolname] = pool;
 		}
-		else if (params.role === "admin" && global.utils.checkAdminInPool(pool, userObj)) {
+		else if (params.role === "admin" && global.utils.checkAdminInPool(pool, usernameObj)) {
 			const resources = await global.utils.getPoolResources(req, poolname);
 			pool.resources = resources;
-			pools[poolname] = pool;
+			userpools[poolname] = pool;
 		}
 	}
 
-	res.status(200).send({ pools });
+	res.status(200).send({ auth: true, pools: userpools });
 	res.end();
 });
 
