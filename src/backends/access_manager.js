@@ -81,7 +81,29 @@ export default class ACCESS_MANAGER_API extends ACCESS_BACKEND {
 		return response;
 	}
 
-	async addUser (_user, _attributes, _params) {}
+	async addUser (user, attributes, params) {
+		const body = {
+			cn: attributes.cn,
+			sn: attributes.sn,
+			mail: attributes.mail,
+			password: attributes.password
+		};
+		const response = await this.#requestAPI(`/users/${user.uid}@${user.realm}`, "POST", params, body);
+		if (response.ok) { // if ok, return success
+			return {
+				ok: true,
+				status: response.status,
+				message: ""
+			};
+		}
+		else { // else return error
+			return {
+				ok: false,
+				status: response.status,
+				message: response.data.error
+			};
+		}
+	}
 
 	async getUser (user, params) {
 		const response = await this.#requestAPI(`/users/${user.uid}@${user.realm}`, "GET", params);
@@ -133,11 +155,66 @@ export default class ACCESS_MANAGER_API extends ACCESS_BACKEND {
 		};
 	}
 
-	async setUser (_user, _attributes, _params) {}
+	async setUser (user, attributes, params) {
+		// empty or omitted attributes are left unchanged by the access manager
+		const body = {
+			cn: attributes.cn,
+			sn: attributes.sn,
+			mail: attributes.mail,
+			password: attributes.password
+		};
+		const response = await this.#requestAPI(`/users/${user.uid}@${user.realm}/modify`, "POST", params, body);
+		if (response.ok) { // if ok, return success
+			return {
+				ok: true,
+				status: response.status,
+				message: ""
+			};
+		}
+		else { // else return error
+			return {
+				ok: false,
+				status: response.status,
+				message: response.data.error
+			};
+		}
+	}
 
-	async delUser (_user, _params) {}
+	async delUser (user, params) {
+		const response = await this.#requestAPI(`/users/${user.uid}@${user.realm}`, "DELETE", params);
+		if (response.ok) { // if ok, return success
+			return {
+				ok: true,
+				status: response.status,
+				message: ""
+			};
+		}
+		else { // else return error
+			return {
+				ok: false,
+				status: response.status,
+				message: response.data.error
+			};
+		}
+	}
 
-	async addGroup (_group, _attributes, _params) {}
+	async addGroup (group, _attributes, params) {
+		const response = await this.#requestAPI(`/groups/${group.gid}-${group.realm}`, "POST", params, {});
+		if (response.ok) { // if ok, return success
+			return {
+				ok: true,
+				status: response.status,
+				message: ""
+			};
+		}
+		else { // else return error
+			return {
+				ok: false,
+				status: response.status,
+				message: response.data.error
+			};
+		}
+	}
 
 	async getGroup (group, params) {
 		const response = await this.#requestAPI(`/groups/${group.gid}-${group.realm}`, "GET", params);
@@ -189,15 +266,102 @@ export default class ACCESS_MANAGER_API extends ACCESS_BACKEND {
 		};
 	}
 
-	async setGroup (_group, _attributes, _params) {}
+	async setGroup (group, _attributes, params) {
+		// groups have no attributes which the access manager modifies
+		const response = await this.#requestAPI(`/groups/${group.gid}-${group.realm}/modify`, "POST", params, {});
+		if (response.ok) { // if ok, return success
+			return {
+				ok: true,
+				status: response.status,
+				message: ""
+			};
+		}
+		else { // else return error
+			return {
+				ok: false,
+				status: response.status,
+				message: response.data.error
+			};
+		}
+	}
 
-	async delGroup (_group, _attributes, _params) {}
+	async delGroup (group, _attributes, params) {
+		const response = await this.#requestAPI(`/groups/${group.gid}-${group.realm}`, "DELETE", params);
+		if (response.ok) { // if ok, return success
+			return {
+				ok: true,
+				status: response.status,
+				message: ""
+			};
+		}
+		else { // else return error
+			return {
+				ok: false,
+				status: response.status,
+				message: response.data.error
+			};
+		}
+	}
 
-	async addUserToGroup (_user, _group, _params) {}
+	async addUserToGroup (user, group, params) {
+		const response = await this.#requestAPI(`/groups/${group.gid}-${group.realm}/users/${user.uid}@${user.realm}`, "POST", params);
+		if (response.ok) { // if ok, return success
+			return {
+				ok: true,
+				status: response.status,
+				message: ""
+			};
+		}
+		else { // else return error
+			return {
+				ok: false,
+				status: response.status,
+				message: response.data.error
+			};
+		}
+	}
 
-	async delUserFromGroup (_user, _group, _params) {}
+	async delUserFromGroup (user, group, params) {
+		const response = await this.#requestAPI(`/groups/${group.gid}-${group.realm}/users/${user.uid}@${user.realm}`, "DELETE", params);
+		if (response.ok) { // if ok, return success
+			return {
+				ok: true,
+				status: response.status,
+				message: ""
+			};
+		}
+		else { // else return error
+			return {
+				ok: false,
+				status: response.status,
+				message: response.data.error
+			};
+		}
+	}
 
-	async addPool (_pool, _attributes, _params) {}
+	async addPool (pool, _attributes, params) {
+		// new pools start with empty (default deny) configs, an omitted map is stored as null which consumers do not expect
+		const body = {
+			resources: {},
+			"nodes-allowed": {},
+			templates: { instances: { lxc: {}, qemu: {} } }
+		};
+		const response = await this.#requestAPI(`/pools/${pool}`, "POST", params, body);
+		if (response.ok) { // if ok, return success
+			return {
+				ok: true,
+				status: response.status,
+				message: ""
+			};
+		}
+		else { // else return error
+			return {
+				ok: false,
+				status: response.status,
+				message: response.data.error
+			};
+		}
+	}
 
 	async getPool (pool, params) {
 		const response = await this.#requestAPI(`/pools/${pool}`, "GET", params);
@@ -245,11 +409,83 @@ export default class ACCESS_MANAGER_API extends ACCESS_BACKEND {
 		};
 	}
 
-	async setPool (_pool, _attributes, _params) {}
+	async setPool (pool, attributes, params) {
+		// omitted attributes are left unchanged by the access manager
+		const body = {
+			resources: attributes.resources,
+			"nodes-allowed": attributes["nodes-allowed"],
+			"vmid-allowed": attributes["vmid-allowed"],
+			"backups-allowed": attributes["backups-allowed"],
+			templates: attributes.templates
+		};
+		const response = await this.#requestAPI(`/pools/${pool}/modify`, "POST", params, body);
+		if (response.ok) { // if ok, return success
+			return {
+				ok: true,
+				status: response.status,
+				message: ""
+			};
+		}
+		else { // else return error
+			return {
+				ok: false,
+				status: response.status,
+				message: response.data.error
+			};
+		}
+	}
 
-	async delPool (_pool, _params) {}
+	async delPool (pool, params) {
+		const response = await this.#requestAPI(`/pools/${pool}`, "DELETE", params);
+		if (response.ok) { // if ok, return success
+			return {
+				ok: true,
+				status: response.status,
+				message: ""
+			};
+		}
+		else { // else return error
+			return {
+				ok: false,
+				status: response.status,
+				message: response.data.error
+			};
+		}
+	}
 
-	async addGroupToPool (_group, _pool, _params) {}
+	async addGroupToPool (group, pool, params) {
+		const response = await this.#requestAPI(`/pools/${pool}/groups/${group.gid}-${group.realm}`, "POST", params);
+		if (response.ok) { // if ok, return success
+			return {
+				ok: true,
+				status: response.status,
+				message: ""
+			};
+		}
+		else { // else return error
+			return {
+				ok: false,
+				status: response.status,
+				message: response.data.error
+			};
+		}
+	}
 
-	async delGroupFromPool (_group, _pool, _params) {}
+	async delGroupFromPool (group, pool, params) {
+		const response = await this.#requestAPI(`/pools/${pool}/groups/${group.gid}-${group.realm}`, "DELETE", params);
+		if (response.ok) { // if ok, return success
+			return {
+				ok: true,
+				status: response.status,
+				message: ""
+			};
+		}
+		else { // else return error
+			return {
+				ok: false,
+				status: response.status,
+				message: response.data.error
+			};
+		}
+	}
 }

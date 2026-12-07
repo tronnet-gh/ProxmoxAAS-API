@@ -64,6 +64,10 @@ router.post("/ticket", async (req, res) => {
 
 	// get user and user backends from config
 	const userObj = global.utils.getUserObjFromUsername(params.username);
+	if (userObj === null) {
+		res.status(401).send({ auth: false, error: "Username was missing or invalid." });
+		return;
+	}
 	const backends = [global.config.handlers.users, global.config.handlers.instance];
 
 	// fetch cookies using cookie fetcher
@@ -141,7 +145,7 @@ router.post("/password", async (req, res) => {
 
 	const userObj = global.utils.getUserObjFromUsername(params.username);
 	const newAttributes = {
-		userpassword: params.password
+		password: params.password
 	};
 	const response = await global.access.setUser(userObj, newAttributes, req.cookies);
 	res.status(response.status).send(response);

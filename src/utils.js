@@ -71,7 +71,10 @@ export async function getPoolResources (req, pool) {
 	if (poolConfig.ok !== true) {
 		return null;
 	}
-	const poolConfigResources = poolConfig.pool.resources;
+	let poolConfigResources = poolConfig.pool.resources;
+	if (!poolConfigResources) { // a pool without a resources config has no resource limits configured, treat as empty (default deny)
+		poolConfigResources = {};
+	}
 
 	// setup the pool resource object with used and avail for each resource and each resource pool
 	// also add a total counter for each resource (only used for display, not used to check requests)
@@ -143,7 +146,8 @@ export async function getPoolResources (req, pool) {
 		// count basic numeric resources
 		for (const resourceName of Object.keys(config)) {
 			// numeric resource type
-			if (resourceName in configResources && configResources[resourceName].type === "numeric") {
+			// skip resources the pool has no config for, there is nothing to count them against
+			if (resourceName in configResources && configResources[resourceName].type === "numeric" && resourceName in poolConfigResources) {
 				const val = Number(config[resourceName]);
 				// if the instance's node is restricted by this resource, add it to the instance's used value
 				if (nodeName in poolConfigResources[resourceName].nodes) {
@@ -358,10 +362,14 @@ export function readJSONFile (path) {
  */
 export function getUserObjFromUsername (username) {
 	if (username) {
-		const userRealm = username.split("@").at(-1);
-		const userID = username.replace(`@${userRealm}`, "");
-		const userObj = { uid: userID, realm: userRealm };
-		return userObj;
+		const userMatch = username.match(/^([A-Za-z0-9._-]+)@([A-Za-z0-9._-]+)$/);
+		if (userMatch) {
+			const userObj = { uid: userMatch[1], realm: userMatch[2] };
+			return userObj;
+		}
+		else {
+			return null;
+		}
 	}
 	else {
 		return null;
@@ -369,23 +377,24 @@ export function getUserObjFromUsername (username) {
 }
 
 /**
- * Parse groupname into group object using the gid-realm format.
+ * Parse groupname into group object using the gid-realm format or gid with implicit pam realm.
  * @param {*} groupname
- * @returns {Object | null} user object containing groupid and realm or null if groupname format was invalid
+ * @returns {Object | null} group object containing groupid and realm or null if groupname format was invalid
  */
 export function getGroupObjFromGroupname (groupname) {
 	if (groupname) {
-		if (groupname.includes("-")) {
-			const groupRealm = groupname.split("-").at(-1);
-			const groupID = groupname.replace(`-${groupRealm}`, "");
-			const groupObj = { id: groupID, realm: groupRealm };
+		const groupRealmMatch = groupname.match(/^([A-Za-z0-9._-]+)-([A-Za-z0-9._]+)$/); // <groupid>-<realm>
+		const groupMatch = groupname.match(/^([A-Za-z0-9._]+)$/); // <groupid> (implied pam realm)
+		if (groupRealmMatch) {
+			const groupObj = { gid: groupRealmMatch[1], realm: groupRealmMatch[2] };
+			return groupObj;
+		}
+		else if (groupMatch) {
+			const groupObj = { gid: groupMatch[1], realm: "pam" };
 			return groupObj;
 		}
 		else {
-			const groupRealm = "pve";
-			const groupID = groupname;
-			const groupObj = { id: groupID, realm: groupRealm };
-			return groupObj;
+			return null;
 		}
 	}
 	else {
